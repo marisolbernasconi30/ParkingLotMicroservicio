@@ -1,41 +1,45 @@
 package com.example.payment_service.service;
 
 import java.util.List;
+
 import org.springframework.stereotype.Service;
 import com.example.payment_service.repository.PaymentRepository;
-import com.example.payment_service.repository.ReserveRepository;
+//import com.example.payment_service.repository.ReserveRepository;
 import com.example.payment_service.dto.PaymentDTO;
 import com.example.payment_service.entity.Payment;
-import com.example.payment_service.entity.Reserve;
+//import com.example.payment_service.entity.Reserve;
 import java.time.LocalDateTime;
 import java.time.Duration;
-import jakarta.transaction.Transactional;
+//import jakarta.transaction.Transactional;
+import com.example.payment_service.client.ReserveClient;
+import com.example.payment_service.dto.ReserveDTO;
 
 @Service
-public class PaymentService {
-    
-private final PaymentRepository paymentRepository;
-private final ReserveRepository reserveRepository;
 
-public PaymentService (PaymentRepository paymentRepository, ReserveRepository reserveRepository) {
+public class PaymentService {
+
+private final PaymentRepository paymentRepository;
+private final ReserveClient reserveClient;
+
+public PaymentService (PaymentRepository paymentRepository, ReserveClient reserveClient) {
     this.paymentRepository = paymentRepository;
-    this.reserveRepository = reserveRepository;
+    this.reserveClient = reserveClient;
 }
+
 
     //@PostMapping("/createPayment")
 
 public PaymentDTO create(PaymentDTO paymentDTO) { 
 
-    Reserve reserve = reserveRepository.findById(paymentDTO.getIdReserve())
-            .orElseThrow(() -> new RuntimeException("Reserve not found"));
+    ReserveDTO reserve = reserveClient.buscar(paymentDTO.getIdReserve());
 
-    if (paymentRepository.findByReserve_IdReserve(reserve.getIdReserve()).isPresent()) {
+    if (paymentRepository.findByIdReserve(reserve.idReserve()).isPresent()) {
         throw new RuntimeException("Ya existe un pago registrado para esta reserva");
     }
 
     Payment payment = new Payment();
-    payment.setReserve(reserve);
-    payment.setCost(calculateCostParking(reserve.getCheckIn(), reserve.getCheckOut()));
+    payment.setIdReserve(reserve.idReserve());
+    payment.setCost(calculateCostParking(reserve.checkIn(), reserve.checkOut()));
     payment.setPaid(true);
 
     paymentRepository.save(payment);
@@ -44,7 +48,7 @@ public PaymentDTO create(PaymentDTO paymentDTO) {
     dto.setIdPayment(payment.getIdPayment());
     dto.setCost(payment.getCost());
     dto.setPaid(payment.isPaid());
-    dto.setIdReserve(payment.getReserve().getIdReserve());
+    dto.setIdReserve(payment.getIdReserve());
 
     return dto;
 }
@@ -53,7 +57,8 @@ public PaymentDTO create(PaymentDTO paymentDTO) {
        return paymentRepository.findAll();
     }
 
-    @Transactional //mirar este metodo
+
+  /*   @Transactional //mirar este metodo
     public Payment updatePayment(Long idPayment){ //este metodo, funciona a la perfeccion. me modifica el estado de : cuando hago un pago (se vuelve true) y la reserva corespondiente a ese pago se vuelve false
 
         Payment payment = paymentRepository.findById(idPayment)
@@ -62,22 +67,25 @@ public PaymentDTO create(PaymentDTO paymentDTO) {
         payment.setPaid(true);
 
         // Deactivate the associated reserve when payment is completed
-        Reserve reserve = payment.getReserve();
+        ReserveDTO reserve = reserveClient.buscar(payment.getIdReserve());
         if (reserve != null) {
             reserve.setActive(false);
-            reserveRepository.save(reserve);
+            reserveClient.actualizar(reserve);
         }
 
         return paymentRepository.save(payment);
-    }
+    }*/
+
 
     public Payment getPaymentById(Long idPayment) { 
         return paymentRepository.findById(idPayment).orElseThrow(() -> new RuntimeException("Id for the Payment is not found"));
     }
 
+
     public List<Payment> listAllPaymentsTrue(boolean isPaid) { 
       return paymentRepository.findByIsPaidTrue(isPaid);
     }
+
 
     public List<Payment> listAllPaymentFalse(boolean isPaid) { 
         return paymentRepository.findByIsPaidFalse(isPaid);
@@ -93,6 +101,7 @@ public PaymentDTO create(PaymentDTO paymentDTO) {
         Duration duration = Duration.between(checkIn, checkOut);
         Long totalMinutes = duration.toMinutes();
 
+
         // 3. Calcular costo base
         double ratePerHour = 10.02;
         double ratePerMinute = ratePerHour / 60.0;
@@ -104,4 +113,6 @@ public PaymentDTO create(PaymentDTO paymentDTO) {
         //crear una validacion para que la fecha de salida no sea menor a la fecha de ingreso
     }
     
+
+  
 }

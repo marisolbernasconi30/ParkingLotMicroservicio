@@ -9,5 +9,6 @@ public interface PaymentRepository extends JpaRepository<Payment, Long>{
 
     List<Payment> findByIsPaidTrue(boolean isPaid);
     List<Payment> findByIsPaidFalse(boolean isPaid);
-    Optional<Payment> findByReserve_IdReserve(Long idReserve);
+    Optional<Payment> findByIdReserve(Long idReserve);
+
 }

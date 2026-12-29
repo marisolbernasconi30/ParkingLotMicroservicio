@@ -1,5 +1,7 @@
 package com.example.payment_service.dto;
 
+//import com.example.payment_service.entity.Reserve;
+
 public class PaymentDTO {
 
     private Long idPayment;
@@ -38,5 +40,5 @@ public class PaymentDTO {
     public void setIdReserve(Long idReserve) {
         this.idReserve = idReserve;
     }
-
+    
 }
