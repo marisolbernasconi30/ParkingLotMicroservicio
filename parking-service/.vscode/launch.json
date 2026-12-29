@@ -1,0 +1,14 @@
+{
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Spring Boot-ParkingServiceApplication<parking-service>",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "mainClass": "parking_service.ParkingServiceApplication",
+            "projectName": "parking-service",
+            "args": "",
+            "envFile": "${workspaceFolder}/.env"
+        }
+    ]
+}

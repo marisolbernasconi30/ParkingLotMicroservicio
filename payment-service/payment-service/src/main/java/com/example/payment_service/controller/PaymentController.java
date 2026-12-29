@@ -1,0 +1,59 @@
+package com.example.payment_service.controller;
+
+import org.springframework.web.bind.annotation.*;
+import com.example.payment_service.service.PaymentService;
+import com.example.payment_service.dto.PaymentDTO;
+import com.example.payment_service.entity.Payment;
+import java.util.List;
+
+@RestController
+@RequestMapping("/payment")
+
+public class PaymentController {
+    
+    private final PaymentService paymentService;
+
+    //armamos el contructor
+    public PaymentController (PaymentService paymentService){
+   this.paymentService = paymentService;
+   }
+
+      //armamos los endpoints
+
+      //create a payment
+      @PostMapping("/createPayment")
+      public PaymentDTO createPayment (@RequestBody PaymentDTO paymentDTO){
+        return paymentService.create(paymentDTO);
+      }
+
+      //read a payment 
+      @GetMapping("/allPayments")
+      public List<Payment> listPayment1(){
+        return paymentService.listAllPayments();
+      }
+
+       //read a reserve by id reserve
+      @GetMapping("/readId/{idPayment}")
+      public Payment getPaymentId(@PathVariable Long idPayment) {
+          return paymentService.getPaymentById(idPayment);
+      }
+
+      //read a payment for isPaid = true;
+        @GetMapping("/allPayments/{isPaid}/covered")
+      public List<Payment> listActivePayment(@PathVariable boolean isPaid){
+        return paymentService.listAllPaymentsTrue(isPaid);
+      }
+
+      //read a payment for isPaid = false; 
+      @GetMapping("/allPayments/{isPaid}/notcovered")
+      public List<Payment> listPaymentFalse(@PathVariable boolean isPaid){
+        return paymentService.listAllPaymentFalse(isPaid);
+      }
+      
+      //update a payment
+      @PutMapping("/updatePayment/{idPayment}")
+      public Payment updatePayment (@PathVariable Long idPayment, @RequestBody PaymentDTO paymentDTO ){
+        return paymentService.updatePayment(idPayment);
+      } 
+
+}
