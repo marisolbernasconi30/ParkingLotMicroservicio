@@ -1,0 +1,80 @@
+package com.example.staff_service.jwt;
+
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.stereotype.Service;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
+
+import javax.crypto.SecretKey;
+import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
+import com.example.staff_service.entity.login.Staff; // NUEVO
+
+@Service
+public class JwtService {
+
+    @Value("${jwt.secret}")
+private String secretKey;
+
+    public String getToken(UserDetails user) {
+
+        Map<String, Object> extraClaims = new HashMap<>();
+
+        if (user instanceof Staff s) { // NUEVO: si es tu entidad Staff, le agregamos el rol
+            extraClaims.put("role", s.getRole().name());
+        }
+
+        return getToken(extraClaims, user);
+    }
+
+    private String getToken(Map<String, Object> extraClaims, UserDetails usuario) {
+       return Jwts
+            .builder()
+            .claims(extraClaims)
+            .subject(usuario.getUsername())
+            .issuedAt(new Date(System.currentTimeMillis()))
+            .expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 24))
+            .signWith(getKey())
+            .compact();
+    }
+
+    private SecretKey getKey(){
+        byte[] keyBytes = Decoders.BASE64.decode(secretKey);
+        return Keys.hmacShaKeyFor(keyBytes);
+    }
+
+    public String getUsernameFromToken(String token) {
+        return getClaimFromToken(token, Claims::getSubject);
+    }
+
+    public boolean validateToken(String token, UserDetails userDetails) {
+        final String username = getUsernameFromToken(token);
+        return (username.equals(userDetails.getUsername()) && !isTokenExpired(token));
+    }
+
+    private Claims getAllClaims(String token) {
+        return Jwts.parser()
+                .verifyWith(getKey())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+    }
+
+    public <T> T getClaimFromToken(String token, java.util.function.Function<Claims, T> claimsResolver) {
+        final Claims claims = getAllClaims(token);
+        return claimsResolver.apply(claims);
+    }
+
+    private Date getExpirationDateFromToken(String token) {
+        return getClaimFromToken(token, Claims::getExpiration);
+    }
+
+    private boolean isTokenExpired(String token) {
+        return getExpirationDateFromToken(token).before(new Date());
+    }
+    
+}
