@@ -3,9 +3,12 @@ package com.example.reservation_service.service;
 import java.time.LocalDateTime;
 //import java.util.Comparator;
 import java.util.List;
+
+import org.springframework.http.HttpStatus;
 //import java.util.Optional;
 //import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.example.reservation_service.dto.ClienteDTO;
 import com.example.reservation_service.dto.ReserveDTO;
@@ -18,10 +21,12 @@ import com.example.reservation_service.entity.Reserve;
 import com.example.reservation_service.repository.ReserveRepository;
 //import com.example.reservation_service.repository.UserRepository;
 import com.example.reservation_service.client.CustomerClient;
+import com.example.reservation_service.repository.ParkingRepository;
 @Service
 public class ReserveService {
  
     private final ReserveRepository reserveRepository;
+    private final ParkingRepository parkingRepository;
     //private final UserRepository userRepository;
     //private final PaymentRepository paymentRepository;
     //private final PaymentService paymentService;
@@ -37,13 +42,16 @@ public class ReserveService {
         this.paymentService = paymentService;
     }*/
  
-        public ReserveService(ReserveRepository reserveRepository,CustomerClient customerClient) {
+        public ReserveService(ReserveRepository reserveRepository,CustomerClient customerClient,ParkingRepository parkingRepository) {
         this.reserveRepository = reserveRepository;
         this.customerClient = customerClient;
+        this.parkingRepository = parkingRepository;
     }
     public ReserveDTO create(ReserveDTO reserveDTO) {
  
-        Parking parking = reserveDTO.getParking();
+        Parking parking = parkingRepository.findById(reserveDTO.getParking().getIdParking())
+        .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "La cochera no existe"));
         ClienteDTO cliente = customerClient.buscar(reserveDTO.getIdCustomer());
 
         //tengo que crear un customerRepository? 
@@ -51,7 +59,7 @@ public class ReserveService {
         //Quien los busca es customerClient
 
         if (!cliente.activo()) { //isActivo() me da error
-            throw new RuntimeException("The client is not active");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The client is not active");
         }
  
         if (reserveDTO.getCheckIn().isAfter(reserveDTO.getCheckOut())
@@ -64,7 +72,7 @@ public class ReserveService {
                 parking.getIdParking(),
                 reserveDTO.getCheckIn(),
                 reserveDTO.getCheckOut())) {
-            throw new RuntimeException("This parking is already reserved");
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"This parking is already reserved");
         }
  
         //  el mismo cliente no puede tener otra reserva solapada en otro parking
@@ -72,7 +80,7 @@ public class ReserveService {
                 reserveDTO.getIdCustomer(), //solucione
                 reserveDTO.getCheckIn(),
                 reserveDTO.getCheckOut())) {
-            throw new RuntimeException("This client already has an overlapping reservation");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This client already has an overlapping reservation");
         }
  
         Reserve reserve = new Reserve();
